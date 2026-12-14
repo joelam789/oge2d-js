@@ -51,7 +51,7 @@ export class Mouse implements Updater {
 
         this._game = game;
         this._stage = game.components["display"].object;
-        this._interaction = game.components["display"].plugins.interaction;
+        this._interaction = game.components["display"].pixi.renderer.events;
 
         let needPlayDummy = navigator.userAgent.indexOf('Mobile') >= 0 &&
                             (navigator.userAgent.indexOf('iPad') >= 0 || navigator.userAgent.indexOf('iPhone') >= 0);
@@ -110,7 +110,7 @@ export class Mouse implements Updater {
         //let view = display ? display.object.children[0] as PIXI.Container : null;
         if (mouse && display && display.object && view) {
             if (mouse.enabled) {
-                view.interactive = true;
+                view.eventMode = "static";
                 if (mouse.actions && mouse.actions.length > 0) {
                     for (let action of mouse.actions) {
                         let eventName: string = action.toString();
@@ -125,7 +125,7 @@ export class Mouse implements Updater {
                     }
                 }
             } else {
-                view.interactive = false;
+                view.eventMode = "passive";
             }
         }
     }
@@ -137,7 +137,7 @@ export class Mouse implements Updater {
         if (display && display.bgcontainer) view = display.bgcontainer as PIXI.Container;
         //let view = display ? display.object.children[0] as PIXI.Container : null;
         if (mouse && display && display.object && view) {
-            view.interactive = false;
+            view.eventMode = "passive";
             if (mouse.actions && mouse.actions.length > 0) {
                 for (let action of mouse.actions) {
                     let eventName: string = action.toString();
@@ -164,10 +164,10 @@ export class Mouse implements Updater {
     enable(sprite: Sprite) {
         let display = sprite.components["display"];
         let mouse = sprite.components["mouse"];
-        let view = display ? display.object as PIXI.DisplayObject : null;
+        let view = display ? display.object as PIXI.Container : null;
         if (mouse && display && display.object && view) {
             if (mouse.enabled) {
-                view.interactive = true;
+                view.eventMode = "static";
                 if (mouse.actions && mouse.actions.length > 0) {
                     for (let action of mouse.actions) {
                         let eventName: string = action.toString();
@@ -182,16 +182,16 @@ export class Mouse implements Updater {
                     }
                 }
             } else {
-                view.interactive = false;
+                view.eventMode = "passive";
             }
         }
     }
 	disable(sprite: Sprite) {
         let display = sprite.components["display"];
         let mouse = sprite.components["mouse"];
-        let view = display ? display.object as PIXI.DisplayObject : null;
+        let view = display ? display.object as PIXI.Container : null;
         if (mouse && display && display.object && view) {
-            view.interactive = false;
+            view.eventMode = "passive";
             if (mouse.actions && mouse.actions.length > 0) {
                 for (let action of mouse.actions) {
                     let eventName: string = action.toString();
@@ -213,7 +213,7 @@ export class Mouse implements Updater {
     }
 
     getPos(eventData?: any) {
-        let pos = { x: this._interaction.mouse.global.x, y: this._interaction.mouse.global.y };
+        let pos = { x: this._interaction.pointer.global.x, y: this._interaction.pointer.global.y };
         let scene = this._game.scene;
         let display = scene && scene.components["display"] ? scene.components["display"].object : null;
         if (eventData && display) pos = eventData.getLocalPosition(display);
@@ -229,7 +229,7 @@ export class MouseContext {
     active: boolean = false;
     shareable: boolean = false;
     emit(eventData) {
-        eventData.stopped = this.shareable == false;
+        if (this.shareable == false) eventData.stopPropagation();
         if (this.target) {
             let eventSystem: any = this.target.systems 
                                     ? this.target.systems["event"]

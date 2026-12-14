@@ -1,6 +1,5 @@
 
 //import * as PIXI from "pixi.js"
-//import * as PIXI_LAYER from "pixi-layers"
 
 import { Game } from "../core/game";
 import { Scene } from "../core/scene";
@@ -13,7 +12,7 @@ export class Display implements Updater {
 
     private _pauses: { [name: string]: boolean }  = { };
 
-    private _objects: Map<string, PIXI.DisplayObject> = null;
+    private _objects: Map<string, PIXI.Container> = null;
 
     private _game: Game = null;
     private _event: any = null;
@@ -24,74 +23,64 @@ export class Display implements Updater {
         return this._pixi;
     }
 
-    init(game: Game): boolean {
+    init(game: Game): Promise<boolean> {
         this._game = game;
-        this._objects = new Map<string, PIXI.Sprite>();
+        this._objects = new Map<string, PIXI.Container>();
         this._event = game.systems["event"];
         let display = game.components["display"];
-        // LINEAR - Smooth scaling (default)
-        // NEAREST - Pixelating scaling (but fast?)
+        // linear - Smooth scaling (default)
+        // nearest - Pixelating scaling (but fast?)
         if (!display.scale || display.scale != "smooth")
-            PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST;
-        //PIXI.settings.PRECISION_FRAGMENT = PIXI.PRECISION.HIGH;
-        // sharper image quality but movement may appear less smooth
-        if (!display.move || display.move != "smooth")
-            PIXI.settings.ROUND_PIXELS = true;
-        this._pixi = new PIXI.Application({ width: display.width, height: display.height });
-        this._pixi.stage = new PIXI.display.Stage();
-        this._game.width = this._pixi.screen.width;
-        this._game.height = this._pixi.screen.height;
-        if (game.container) game.container.appendChild(this._pixi.view);
-        else document.body.appendChild(this._pixi.view);
-        display.pixi = this._pixi;
-        display.object = this._pixi.stage;
-        display.plugins = this._pixi.renderer.plugins;
-        if (display.layers) {
-            let idx = 0, layers: { [name: string]: any }  = { };
-            if (Array.isArray(display.layers)) {
-                let layerNames = [ ];
-                layerNames.push(...display.layers);
-                display.layers = { };
-                for (let layerName of layerNames) {
-                    display.layers[layerName] = "";
+            PIXI.TextureSource.defaultOptions.scaleMode = "nearest";
+        this._pixi = new PIXI.Application();
+        return this._pixi.init({
+            width: display.width,
+            height: display.height,
+            // sharper image quality but movement may appear less smooth
+            roundPixels: !display.move || display.move != "smooth"
+        }).then(() => {
+            this._game.width = this._pixi.screen.width;
+            this._game.height = this._pixi.screen.height;
+            if (game.container) game.container.appendChild(this._pixi.canvas);
+            else document.body.appendChild(this._pixi.canvas);
+            display.pixi = this._pixi;
+            display.object = this._pixi.stage;
+            if (display.layers) {
+                // layer name => sort handler (null means no sorting)
+                // the actual render layers are created for each scene (see preset())
+                let layers: { [name: string]: (obj: any)=>void }  = { };
+                if (Array.isArray(display.layers)) {
+                    let layerNames = [ ];
+                    layerNames.push(...display.layers);
+                    display.layers = { };
+                    for (let layerName of layerNames) {
+                        display.layers[layerName] = "";
+                    }
                 }
-            }
-            (this._pixi.stage as any).group.enableSort = true;
-            let bglayer = new PIXI.display.Group(0, false); // idx = 0
-            this._pixi.stage.addChild(new PIXI.display.Layer(bglayer));
-            display.bglayer = bglayer;
-            for (let key of Object.keys(display.layers)) {
-                if (key.length > 0) {
-                    idx++;
-                    //console.log("[" + idx + "] = " + key);
-                    if (display.layers[key] == "default") {
-                        layers[key] = new PIXI.display.Group(idx, (spr) => {
-                            spr.zOrder = spr.y * 10000 + spr.x;
-                        });
-                        this._pixi.stage.addChild(new PIXI.display.Layer(layers[key]));
-                    } else {
-                        if (display.layers[key] && display.layers[key].length > 0
-                            && game.script && game.script[display.layers[key]]) {
-                            layers[key] = new PIXI.display.Group(idx, true);
-                            layers[key].on('sort', game.script[display.layers[key]]);
-                            this._pixi.stage.addChild(new PIXI.display.Layer(layers[key]));
+                for (let key of Object.keys(display.layers)) {
+                    if (key.length > 0) {
+                        if (display.layers[key] == "default") {
+                            layers[key] = (spr) => {
+                                spr.zOrder = spr.y * 10000 + spr.x;
+                            };
+                        } else if (display.layers[key] && display.layers[key].length > 0
+                                    && game.script && game.script[display.layers[key]]) {
+                            layers[key] = game.script[display.layers[key]];
                         } else {
-                            layers[key] = new PIXI.display.Group(idx, false);
-                            this._pixi.stage.addChild(new PIXI.display.Layer(layers[key]));
+                            layers[key] = null;
                         }
                     }
                 }
+                display.layers = layers;
             }
-            display.layers = layers;
-        }
-        this._ticker = this._pixi.ticker.add((deltaTime) => {
-            this._game.fps = this._ticker.FPS;
-            this._game.update(this._ticker.elapsedMS);
+            this._ticker = this._pixi.ticker.add((ticker) => {
+                this._game.fps = ticker.FPS;
+                this._game.update(ticker.elapsedMS);
+            });
+            display.ticker = this._ticker;
+            game.components["display"] = display;
+            return true;
         });
-        display.ticker = this._ticker;
-        game.components["display"] = display;
-        //display.pixi.start(); // ??
-        return true;
     }
 
     preset(scene: Scene, callback: ()=>void) {
@@ -105,11 +94,20 @@ export class Display implements Updater {
 
             if (display.object && scene.game) {
                 let gameDisplay = scene.game.components["display"];
-                if (gameDisplay.bglayer && (display.bgcontainer == undefined || display.bgcontainer == null)) {
+                if (gameDisplay.layers && (display.bgcontainer == undefined || display.bgcontainer == null)) {
+                    // render order: background container, then the layers, then sprites without a layer
+                    let sceneContainer = display.object as PIXI.Container;
                     let container = new PIXI.Container();
-                    container.parentGroup = gameDisplay.bglayer;
-                    (display.object as PIXI.Container).addChild(container);
+                    sceneContainer.addChild(container);
                     display.bgcontainer = container;
+                    display.renderLayers = { };
+                    for (let key of Object.keys(gameDisplay.layers)) {
+                        let layer = gameDisplay.layers[key]
+                                    ? new PIXI.RenderLayer({ sortableChildren: true, sortFunction: (a: any, b: any) => a.zOrder - b.zOrder })
+                                    : new PIXI.RenderLayer();
+                        sceneContainer.addChild(layer);
+                        display.renderLayers[key] = layer;
+                    }
                 }
             }
 
@@ -146,8 +144,8 @@ export class Display implements Updater {
                     let textContent: string = text.content && text.content.length > 0 
                                             ? (Array.isArray(text.content) ? text.content.join("\n") : text.content.toString()) : "";
                     text.content = textContent;
-                    let pixispr = new PIXI.Text(textContent, text.style ? text.style : undefined);
-                    this.applySpriteProperties(pixispr, display);
+                    let pixispr = new PIXI.Text({ text: textContent, style: text.style ? text.style : undefined });
+                    this.applySpriteProperties(pixispr, display, sprite.scene);
                     display.object = pixispr;
                     this._objects.set(fullName, pixispr);
                     if (callback) callback();
@@ -162,10 +160,8 @@ export class Display implements Updater {
                                     ? imgName : "img/" + imgName;
                         imagelib.loadTexture(imgUrl, graphic.area, (tex) => {
                             if (tex) {
-                                let pixispr = graphic.slice && graphic.slice.length >= 4 
-                                                ? new PIXI.NineSlicePlane(tex, graphic.slice[0], graphic.slice[1], graphic.slice[2], graphic.slice[3])
-                                                : new PIXI.Sprite(tex);
-                                this.applySpriteProperties(pixispr, display);
+                                let pixispr = this.createSprite(tex, graphic.slice);
+                                this.applySpriteProperties(pixispr, display, sprite.scene);
                                 display.object = pixispr;
                                 this._objects.set(fullName, pixispr);
                             }
@@ -210,7 +206,7 @@ export class Display implements Updater {
                                     animationContainer.current = animation.current.toString();
                                 } else animationContainer.current = animationNames[0];
                                 let pixispr = new PIXI.AnimatedSprite(animationContainer.items.get(animationContainer.current), true);
-                                this.applySpriteProperties(pixispr, display);
+                                this.applySpriteProperties(pixispr, display, sprite.scene);
                                 if (animation.hasOwnProperty("loop")) pixispr.loop = animation.loop;
                                 if (animation.hasOwnProperty("speed")) pixispr.animationSpeed = animation.speed;
                                 
@@ -239,10 +235,8 @@ export class Display implements Updater {
                         let tex: PIXI.Texture = texFunc ? texFunc(sprite) : null;
                         if (tex) {
                             //let pixispr = new PIXI.Sprite(tex);
-                            let pixispr = graphic && graphic.slice && graphic.slice.length >= 4 
-                                                ? new PIXI.NineSlicePlane(tex, graphic.slice[0], graphic.slice[1], graphic.slice[2], graphic.slice[3])
-                                                : new PIXI.Sprite(tex);
-                            this.applySpriteProperties(pixispr, display);
+                            let pixispr = this.createSprite(tex, graphic ? graphic.slice : null);
+                            this.applySpriteProperties(pixispr, display, sprite.scene);
                             display.object = pixispr;
                             this._objects.set(fullName, pixispr);
                         }
@@ -251,10 +245,8 @@ export class Display implements Updater {
                         texAsyncFunc(sprite, (tex) => {
                             if (tex) {
                                 //let pixispr = new PIXI.Sprite(tex);
-                                let pixispr = graphic && graphic.slice && graphic.slice.length >= 4 
-                                                ? new PIXI.NineSlicePlane(tex, graphic.slice[0], graphic.slice[1], graphic.slice[2], graphic.slice[3])
-                                                : new PIXI.Sprite(tex);
-                                this.applySpriteProperties(pixispr, display);
+                                let pixispr = this.createSprite(tex, graphic ? graphic.slice : null);
+                                this.applySpriteProperties(pixispr, display, sprite.scene);
                                 display.object = pixispr;
                                 this._objects.set(fullName, pixispr);
                             }
@@ -263,7 +255,7 @@ export class Display implements Updater {
                     } else if (sprFunc) {
                         let pixispr = sprFunc(sprite);
                         if (pixispr) {
-                            this.applySpriteProperties(pixispr, display);
+                            this.applySpriteProperties(pixispr, display, sprite.scene);
                             display.object = pixispr;
                             this._objects.set(fullName, pixispr);
                         }
@@ -273,7 +265,7 @@ export class Display implements Updater {
                         sprAsyncFunc(sprite, (spr) => {
                             if (spr) {
                                 let pixispr = spr;
-                                this.applySpriteProperties(pixispr, display);
+                                this.applySpriteProperties(pixispr, display, sprite.scene);
                                 display.object = pixispr;
                                 this._objects.set(fullName, pixispr);
                             }
@@ -281,7 +273,7 @@ export class Display implements Updater {
                         });
                     } else {
                         let pixispr = new PIXI.Sprite(PIXI.Texture.EMPTY);
-                        this.applySpriteProperties(pixispr, display);
+                        this.applySpriteProperties(pixispr, display, sprite.scene);
                         display.object = pixispr;
                         this._objects.set(fullName, pixispr);
                         if (callback) callback();
@@ -291,7 +283,7 @@ export class Display implements Updater {
                 } else {
                     // still try to create the sprite tho no textures defined...
                     let pixispr = new PIXI.Sprite(PIXI.Texture.EMPTY);
-                    this.applySpriteProperties(pixispr, display);
+                    this.applySpriteProperties(pixispr, display, sprite.scene);
                     this._objects.set(fullName, pixispr);
                     display.object = pixispr;
                 }
@@ -317,7 +309,7 @@ export class Display implements Updater {
             if (display.bgcolor) {
                 let colorCode: string = display.bgcolor.toString();
                 if (colorCode.length > 1 && colorCode.charAt(0) == '#') {
-                    this._pixi.renderer.backgroundColor = parseInt(colorCode.substring(1), 16);
+                    this._pixi.renderer.background.color = parseInt(colorCode.substring(1), 16);
                 }
             }
         }
@@ -374,7 +366,7 @@ export class Display implements Updater {
                     let text = sprite.components["text"];
                     //let graphic = sprite.components["graphic"];
                     let animation = sprite.components["animation"];
-                    this.applySpriteProperties(display.object, display);
+                    this.applySpriteProperties(display.object, display, scene);
                     if (text) {
                         let textContent: string = text.content && text.content.length > 0 
                                             ? (Array.isArray(text.content) ? text.content.join("\n") : text.content.toString()) : "";
@@ -402,9 +394,40 @@ export class Display implements Updater {
 	
 	update(scene: Scene, time: number) {
         this.updateAnimationState(scene);
+        this.updateLayerOrder(scene);
     }
 
-    applySpriteProperties(pixispr: PIXI.Sprite | PIXI.NineSlicePlane, properties: any) {
+    createSprite(tex: PIXI.Texture, slice?: Array<number>): PIXI.Sprite | PIXI.NineSliceSprite {
+        return slice && slice.length >= 4
+                ? new PIXI.NineSliceSprite({ texture: tex, leftWidth: slice[0], topHeight: slice[1], rightWidth: slice[2], bottomHeight: slice[3] })
+                : new PIXI.Sprite(tex);
+    }
+
+    // PIXI.RenderLayer forgets an object once it is removed from its parent,
+    // so remember the layer and attach the object again whenever it is added back
+    setRenderLayer(pixispr: any, layer: PIXI.RenderLayer) {
+        if (pixispr.oge2dRenderLayer == undefined) {
+            pixispr.on("added", () => {
+                let targetLayer = pixispr.oge2dRenderLayer;
+                if (targetLayer && pixispr.parentRenderLayer !== targetLayer) targetLayer.attach(pixispr);
+            });
+        }
+        pixispr.oge2dRenderLayer = layer;
+        if (pixispr.parent && pixispr.parentRenderLayer !== layer) layer.attach(pixispr);
+    }
+
+    updateLayerOrder(scene: Scene) {
+        let layers = this._game.components["display"].layers;
+        let display = scene.components["display"];
+        let renderLayers = display ? display.renderLayers : null;
+        if (!layers || !renderLayers) return;
+        for (let key of Object.keys(renderLayers)) {
+            let sort = layers[key];
+            if (sort) for (let child of renderLayers[key].renderLayerChildren) sort(child);
+        }
+    }
+
+    applySpriteProperties(pixispr: any, properties: any, scene?: Scene) {
         for (let item of Object.keys(properties)) {
             if (item == "object") continue;
             if (item == "animation") continue;
@@ -421,10 +444,10 @@ export class Display implements Updater {
                 continue;
             }
             if (item == "layer") {
-                if (this._game.components["display"].layers 
-                    && this._game.components["display"].layers[properties[item].toString()]) {
-                    pixispr.parentGroup = this._game.components["display"].layers[properties[item].toString()];
-                }
+                let sceneDisplay = scene ? scene.components["display"] : null;
+                let renderLayers = sceneDisplay ? sceneDisplay.renderLayers : null;
+                let layer = renderLayers ? renderLayers[properties[item].toString()] : null;
+                if (layer) this.setRenderLayer(pixispr, layer);
                 continue;
             }
             if (pixispr[item] != undefined) {

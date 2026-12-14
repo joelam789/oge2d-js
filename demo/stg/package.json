@@ -11,6 +11,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@esotericsoftware/spine-pixi-v8": "^4.3.13",
     "archiver": "^5.0.2",
     "core-js": "^2.6.11",
     "del": "^6.0.0",
@@ -19,6 +20,7 @@
     "gulp-sourcemaps": "^3.0.0",
     "gulp-typescript": "^6.0.0-alpha.1",
     "gulp-webserver": "^0.9.1",
+    "pixi.js": "^8.23.0",
     "systemjs-builder": "^0.16.15",
     "typescript": "^5.3.2"
   }

@@ -132,7 +132,7 @@ export class Texture {
                 width: img.width,
                 height: img.height
             };
-            let newTex = new PIXI.Texture(img, new PIXI.Rectangle(imgArea.x, imgArea.y, imgArea.width, imgArea.height));
+            let newTex = new PIXI.Texture({ source: img.source, frame: new PIXI.Rectangle(imgArea.x, imgArea.y, imgArea.width, imgArea.height) });
             if (newTex) this._textures.set(texId, newTex);
             if (newTex) return newTex;
         }
@@ -163,7 +163,7 @@ export class Texture {
                     width: img.width,
                     height: img.height
                 };
-                let newTex = new PIXI.Texture(img, new PIXI.Rectangle(imgArea.x, imgArea.y, imgArea.width, imgArea.height));
+                let newTex = new PIXI.Texture({ source: img.source, frame: new PIXI.Rectangle(imgArea.x, imgArea.y, imgArea.width, imgArea.height) });
                 if (newTex) this._textures.set(texId, newTex);
                 callback(newTex);
             } else callback(null);
@@ -224,8 +224,8 @@ export class Texture {
                 image.addEventListener("load", (event) => {
                     if (imageSet.get(url)) return;
                     let newone: any = null;
-                    if (imgtype == Texture.IMG_TYPE_TEX) newone = new PIXI.Texture(new PIXI.BaseTexture(image));
-                    else if (imgtype == Texture.IMG_TYPE_BASE) newone = new PIXI.BaseTexture(image);
+                    if (imgtype == Texture.IMG_TYPE_TEX) newone = new PIXI.Texture({ source: new PIXI.ImageSource({ resource: image }) });
+                    else if (imgtype == Texture.IMG_TYPE_BASE) newone = new PIXI.ImageSource({ resource: image });
                     else if (imgtype == Texture.IMG_TYPE_HTML) newone = image;
                     //console.log(url, newone.width, newone.height);
                     if (newone) imageSet.set(url, newone);

@@ -1,7 +1,7 @@
 declare module OGE2D {
 	export interface Updater {
 	    name: string;
-	    init?(game: Game): boolean;
+	    init?(game: Game): boolean | Promise<boolean>;
 	    preset?(scene: Scene, callback: () => void): any;
 	    prepare?(sprite: Sprite, callback: () => void): any;
 	    setup?(scene: Scene): any;

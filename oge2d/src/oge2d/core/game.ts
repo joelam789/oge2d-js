@@ -105,28 +105,41 @@ export class Game {
                     this.script = loadedScript;
                     this.script.owner = this;
                     this.code = scriptlib.proxy(this.script);
-                    for (let item of firstSystems) if (item.init) item.init(this);
-                    for (let item of secondSystems) if (item.init) item.init(this);
-                    if (eventSystem) eventSystem.callEvent(this, "onInit");
-                    this.loadScenes(config.scenes, ()=> {
-                        if (config.scenes && config.scenes.length > 0) {
-                            let firstSceneName = config.first && config.first.length > 0 ? config.first : config.scenes[0];
-                            if (this.scenes[firstSceneName]) this.scene = this.scenes[firstSceneName];
-                        }
-                        callback(this);
+                    this.initSystems(firstSystems.concat(secondSystems), () => {
+                        if (eventSystem) eventSystem.callEvent(this, "onInit");
+                        this.loadScenes(config.scenes, ()=> {
+                            if (config.scenes && config.scenes.length > 0) {
+                                let firstSceneName = config.first && config.first.length > 0 ? config.first : config.scenes[0];
+                                if (this.scenes[firstSceneName]) this.scene = this.scenes[firstSceneName];
+                            }
+                            callback(this);
+                        });
                     });
                 });
             } else {
-                for (let item of firstSystems) if (item.init) item.init(this);
-                for (let item of secondSystems) if (item.init) item.init(this);
-                this.loadScenes(config.scenes, ()=> {
-                    if (config.scenes && config.scenes.length > 0) this.scene = this.scenes[config.scenes[0]];
-                    callback(this);
+                this.initSystems(firstSystems.concat(secondSystems), () => {
+                    this.loadScenes(config.scenes, ()=> {
+                        if (config.scenes && config.scenes.length > 0) this.scene = this.scenes[config.scenes[0]];
+                        callback(this);
+                    });
                 });
             }
 
         });
         
+    }
+
+    private initSystems(systems: Array<any>, callback: ()=>void) {
+        if (systems.length <= 0) {
+            callback();
+            return;
+        }
+        let system = systems.shift();
+        let result = system.init ? system.init(this) : true;
+        if (result && typeof result.then == "function") {
+            result.then(() => this.initSystems(systems, callback),
+                        (err) => console.error("Failed to init system: " + system.name, err));
+        } else this.initSystems(systems, callback);
     }
 
     private preloadPacks(packs: Array<string>, callback: ()=>void) {

@@ -10,6 +10,7 @@
     "allowJs": true,
     "baseUrl": "src",
     "skipLibCheck": true,
+    "allowUmdGlobalAccess": true,
     "noImplicitAny": false,
     "noEmitOnError": true,
     "removeComments": true,

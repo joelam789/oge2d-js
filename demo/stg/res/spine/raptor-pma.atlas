@@ -1,272 +1,86 @@
-
 raptor-pma.png
-size: 1024,512
-format: RGBA8888
-filter: Linear,Linear
-repeat: none
+	size: 1024, 512
+	filter: Linear, Linear
+	pma: true
+	scale: 0.5
 back-arm
-  rotate: false
-  xy: 895, 295
-  size: 46, 25
-  orig: 46, 25
-  offset: 0, 0
-  index: -1
+	bounds: 206, 49, 46, 25
 back-bracer
-  rotate: true
-  xy: 992, 216
-  size: 39, 28
-  orig: 39, 28
-  offset: 0, 0
-  index: -1
+	bounds: 498, 42, 39, 28
 back-hand
-  rotate: false
-  xy: 594, 58
-  size: 36, 34
-  orig: 36, 34
-  offset: 0, 0
-  index: -1
+	bounds: 400, 55, 36, 34
 back-knee
-  rotate: true
-  xy: 729, 86
-  size: 49, 67
-  orig: 49, 67
-  offset: 0, 0
-  index: -1
+	bounds: 498, 72, 49, 67
 back-thigh
-  rotate: false
-  xy: 379, 2
-  size: 39, 24
-  orig: 39, 24
-  offset: 0, 0
-  index: -1
+	bounds: 254, 40, 39, 24
 eyes-open
-  rotate: true
-  xy: 902, 194
-  size: 47, 45
-  orig: 47, 45
-  offset: 0, 0
-  index: -1
+	bounds: 232, 328, 47, 45
 front-arm
-  rotate: false
-  xy: 945, 306
-  size: 48, 26
-  orig: 48, 26
-  offset: 0, 0
-  index: -1
+	bounds: 350, 63, 48, 26
 front-bracer
-  rotate: false
-  xy: 949, 197
-  size: 41, 29
-  orig: 41, 29
-  offset: 0, 0
-  index: -1
+	bounds: 163, 56, 41, 29
 front-hand
-  rotate: false
-  xy: 949, 266
-  size: 41, 38
-  orig: 41, 38
-  offset: 0, 0
-  index: -1
+	bounds: 956, 231, 41, 38
 front-open-hand
-  rotate: false
-  xy: 875, 148
-  size: 43, 44
-  orig: 43, 44
-  offset: 0, 0
-  index: -1
+	bounds: 770, 329, 43, 44
 front-thigh
-  rotate: true
-  xy: 793, 171
-  size: 57, 29
-  orig: 57, 29
-  offset: 0, 0
-  index: -1
+	bounds: 897, 240, 57, 29
 gun
-  rotate: true
-  xy: 379, 28
-  size: 107, 103
-  orig: 107, 103
-  offset: 0, 0
-  index: -1
+	bounds: 915, 106, 107, 103
 gun-nohand
-  rotate: false
-  xy: 487, 87
-  size: 105, 102
-  orig: 105, 102
-  offset: 0, 0
-  index: -1
+	bounds: 916, 271, 105, 102
 head
-  rotate: false
-  xy: 807, 361
-  size: 136, 149
-  orig: 136, 149
-  offset: 0, 0
-  index: -1
+	bounds: 626, 81, 136, 149
 lower-leg
-  rotate: false
-  xy: 827, 195
-  size: 73, 98
-  orig: 73, 98
-  offset: 0, 0
-  index: -1
+	bounds: 551, 42, 73, 98
 mouth-grind
-  rotate: true
-  xy: 920, 145
-  size: 47, 30
-  orig: 47, 30
-  offset: 0, 0
-  index: -1
+	bounds: 2, 64, 47, 30
 mouth-smile
-  rotate: true
-  xy: 992, 257
-  size: 47, 30
-  orig: 47, 30
-  offset: 0, 0
-  index: -1
+	bounds: 841, 127, 47, 30
 neck
-  rotate: false
-  xy: 359, 114
-  size: 18, 21
-  orig: 18, 21
-  offset: 0, 0
-  index: -1
+	bounds: 281, 352, 18, 21
 raptor-back-arm
-  rotate: false
-  xy: 653, 142
-  size: 82, 86
-  orig: 82, 86
-  offset: 0, 0
-  index: -1
+	bounds: 80, 11, 82, 86
 raptor-body
-  rotate: false
-  xy: 2, 277
-  size: 632, 233
-  orig: 632, 233
-  offset: 0, 0
-  index: -1
+	bounds: 2, 140, 632, 233
 raptor-front-arm
-  rotate: true
-  xy: 484, 4
-  size: 81, 102
-  orig: 81, 102
-  offset: 0, 0
-  index: -1
+	bounds: 911, 2, 81, 102
 raptor-front-leg
-  rotate: false
-  xy: 2, 18
-  size: 191, 257
-  orig: 191, 257
-  offset: 0, 0
-  index: -1
+	bounds: 524, 182, 191, 257
+	rotate: 90
 raptor-hindleg-back
-  rotate: false
-  xy: 636, 295
-  size: 169, 215
-  orig: 169, 215
-  offset: 0, 0
-  index: -1
+	bounds: 745, 158, 169, 215
+	rotate: 180
 raptor-horn
-  rotate: false
-  xy: 195, 22
-  size: 182, 80
-  orig: 182, 80
-  offset: 0, 0
-  index: -1
+	bounds: 2, 293, 182, 80
 raptor-horn-back
-  rotate: true
-  xy: 945, 334
-  size: 176, 77
-  orig: 176, 77
-  offset: 0, 0
-  index: -1
+	bounds: 174, 123, 176, 77
 raptor-jaw
-  rotate: false
-  xy: 359, 137
-  size: 126, 138
-  orig: 126, 138
-  offset: 0, 0
-  index: -1
+	bounds: 772, 35, 126, 138
+	rotate: 270
 raptor-jaw-tooth
-  rotate: true
-  xy: 895, 322
-  size: 37, 48
-  orig: 37, 48
-  offset: 0, 0
-  index: -1
+	bounds: 686, 242, 37, 48
 raptor-mouth-inside
-  rotate: true
-  xy: 949, 228
-  size: 36, 41
-  orig: 36, 41
-  offset: 0, 0
-  index: -1
+	bounds: 755, 39, 36, 41
 raptor-saddle-strap-back
-  rotate: true
-  xy: 653, 86
-  size: 54, 74
-  orig: 54, 74
-  offset: 0, 0
-  index: -1
+	bounds: 626, 26, 54, 74
 raptor-saddle-strap-front
-  rotate: false
-  xy: 594, 94
-  size: 57, 95
-  orig: 57, 95
-  offset: 0, 0
-  index: -1
+	bounds: 2, 96, 57, 95
 raptor-saddle-w-shadow
-  rotate: false
-  xy: 195, 104
-  size: 162, 171
-  orig: 162, 171
-  offset: 0, 0
-  index: -1
+	bounds: 2, 88, 162, 171
+	rotate: 90
 raptor-tail-shadow
-  rotate: false
-  xy: 636, 230
-  size: 189, 63
-  orig: 189, 63
-  offset: 0, 0
-  index: -1
+	bounds: 159, 58, 189, 63
 raptor-tongue
-  rotate: false
-  xy: 807, 295
-  size: 86, 64
-  orig: 86, 64
-  offset: 0, 0
-  index: -1
+	bounds: 685, 33, 86, 64
 stirrup-back
-  rotate: true
-  xy: 952, 151
-  size: 44, 35
-  orig: 44, 35
-  offset: 0, 0
-  index: -1
+	bounds: 783, 204, 44, 35
 stirrup-front
-  rotate: false
-  xy: 902, 243
-  size: 45, 50
-  orig: 45, 50
-  offset: 0, 0
-  index: -1
+	bounds: 185, 323, 45, 50
 stirrup-strap
-  rotate: false
-  xy: 824, 147
-  size: 49, 46
-  orig: 49, 46
-  offset: 0, 0
-  index: -1
+	bounds: 636, 217, 49, 46
 torso
-  rotate: false
-  xy: 737, 137
-  size: 54, 91
-  orig: 54, 91
-  offset: 0, 0
-  index: -1
+	bounds: 442, 48, 54, 91
 visor
-  rotate: false
-  xy: 487, 191
-  size: 131, 84
-  orig: 131, 84
-  offset: 0, 0
-  index: -1
+	bounds: 356, 91, 131, 84
+	rotate: 90

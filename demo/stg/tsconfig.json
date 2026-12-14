@@ -10,6 +10,10 @@
     "allowJs": true,
     "baseUrl": "src",
     "skipLibCheck": true,
+    "allowUmdGlobalAccess": true,
+    "paths": {
+      "pixi.js": ["../typings/globals/pixi/pixi.js.d.ts"]
+    },
     "noImplicitAny": false,
     "noEmitOnError": true,
     "removeComments": true,

@@ -7,7 +7,7 @@ export interface Updater {
 
     name: string;
 
-    init?(game: Game): boolean; // init updater for the game
+    init?(game: Game): boolean | Promise<boolean>; // init updater for the game (may be async)
 
     preset?(scene: Scene, callback: ()=>void); // get ready to attach to a scene
 	prepare?(sprite: Sprite, callback: ()=>void); // get sprite ready to be included

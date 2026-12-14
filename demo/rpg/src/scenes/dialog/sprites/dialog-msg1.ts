@@ -22,7 +22,7 @@ export class SceneDialogSpriteDialogMsg1 {
                 y += this.lineHeight;
                 //console.log(x, y);
             } else {
-                let mt = PIXI.TextMetrics.measureText(item.content, item.spr.get("display").object.style);
+                let mt = PIXI.CanvasTextMetrics.measureText(item.content, item.spr.get("display").object.style);
                 x += mt.width + this.wordSpace;
                 //console.log(x, y);
             }

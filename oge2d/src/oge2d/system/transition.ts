@@ -1,5 +1,4 @@
 //import * as PIXI from "pixi.js"
-//import * as PIXI_CG from "@pixi/canvas-graphics"
 
 import { Game } from "../core/game";
 import { Scene } from "../core/scene";
@@ -36,23 +35,13 @@ export class Transition implements Updater {
         //ctx.fillRect(0, 0, 1, 1);
         //this._dark = new PIXI.Sprite(PIXI.Texture.from(canv));
 
-        let rect = new PIXI.Graphics();
-        rect.beginFill(0x0); // black
-        rect.drawRect(0, 0, 1, 1);
-        rect.endFill();
-        let tex = this._pixi.renderer.generateTexture(rect, PIXI.SCALE_MODES.NEAREST, 1);
+        let rect = new PIXI.Graphics().rect(0, 0, 1, 1).fill(0x0); // black
+        let tex = this._pixi.renderer.generateTexture({ target: rect, resolution: 1, textureSourceOptions: { scaleMode: "nearest" } });
         this._dark = new PIXI.Sprite(tex);
 
         //this._dark.x = this._dark.y = 0;
         //this._dark.width = this._dark.height = 1;
         this._dark.scale.set(game.width, game.height);
-        let layers = game.components["display"].layers;
-        let keys = layers ? Object.keys(layers) : [];
-        //if (keys.length > 0) this._dark.displayGroup = new PIXI.DisplayGroup(keys.length + 1, false);
-        if (keys.length > 0) {
-            this._dark.parentGroup = new PIXI.display.Group(keys.length + 1, false);
-            this._stage.addChild(new PIXI.display.Layer(this._dark.parentGroup));
-        }
         return true;
     }
 

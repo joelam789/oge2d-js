@@ -27,11 +27,8 @@ export class SpriteBar {
 		//texObj = PIXI.Texture.from(canv);
 		
 		let pixi = sprite.game.get("display").pixi;
-		let rect = new PIXI.Graphics();
-        rect.beginFill(bgcolor, 1);
-        rect.drawRect(0, 0, 1, 1);
-        rect.endFill();
-        texObj = pixi.renderer.generateTexture(rect, PIXI.SCALE_MODES.NEAREST, 1);
+		let rect = new PIXI.Graphics().rect(0, 0, 1, 1).fill({ color: bgcolor >= 0 ? bgcolor : 0xFFFFFF, alpha: 1 });
+        texObj = pixi.renderer.generateTexture({ target: rect, resolution: 1, textureSourceOptions: { scaleMode: "nearest" } });
 
 		sprite.game.lib("image").setTexture(texId, texObj);
         return texObj;
