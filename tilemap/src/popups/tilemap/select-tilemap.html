@@ -1,21 +1,18 @@
-<template>
-  <ux-dialog class="panel panel-default">
-    <ux-dialog-header class="panel-heading">
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close" click.delegate="controller.cancel()"><span aria-hidden="true">&times;</span></button>
-        <h4 class="panel-title" i18n="tilemap.select-tilemap">Select a tilemap</h4>
-    </ux-dialog-header>
+<div class="card dialog-card shadow">
+    <div class="card-header d-flex align-items-center">
+        <h5 class="card-title mb-0 me-auto" i18n="tilemap.select-tilemap">Select a tilemap</h5>
+        <button type="button" class="btn-close" aria-label="Close" click.trigger="controller.cancel()"></button>
+    </div>
 
-    <ux-dialog-body class="panel-body">
-      <ul class="list-group">
-        <li repeat.for="tilemap of tilemaps" class="list-group-item ${tilemap.selected ? 'active' : ''}">
-        <a href="javascript:;" click.trigger="$parent.selectTilemap(tilemap.name)"><p class="list-group-item-text">${tilemap.name}</p></a>
-        </li>
-		  </ul>
-    </ux-dialog-body>
-    
-    <ux-dialog-footer class="panel-footer">
+    <div class="card-body">
+        <ul class="list-group">
+            <li repeat.for="tilemap of tilemaps" class="list-group-item list-group-item-action ${tilemap.selected ? 'active' : ''}"
+                click.trigger="$parent.selectTilemap(tilemap.name)">${tilemap.name}</li>
+        </ul>
+    </div>
+
+    <div class="card-footer text-end">
         <button class="btn btn-success" click.trigger="controller.ok(currentSelectedTilemap)" i18n="app.ok">OK</button>
         <button class="btn btn-danger" click.trigger="controller.cancel()" i18n="app.cancel">Cancel</button>
-    </ux-dialog-footer>
-  </ux-dialog>
-</template>
+    </div>
+</div>

@@ -1,10 +1,7 @@
-import { autoinject } from 'aurelia-framework';
-import { DialogController } from 'aurelia-dialog';
+import { resolve } from 'aurelia';
+import { IDialogController } from '@aurelia/dialog';
 
-import { ipcRenderer } from "electron";
-
-@autoinject
-export class ResizeTilemapDlg {
+export class ResizeTilemap {
 
     message: any = null;
     setting: any = {
@@ -12,9 +9,7 @@ export class ResizeTilemapDlg {
         rowCount: 15    // height = 32 * 15 = 480
     };
 
-    constructor(public controller: DialogController) {
-        //controller.settings.centerHorizontalOnly = true;
-    }
+    controller = resolve(IDialogController);
 
     activate(message) {
         this.message = message;

@@ -1,37 +1,48 @@
 
-import { Aurelia } from 'aurelia-framework';
-import * as i18nBackend from 'i18next-xhr-backend';
+import Aurelia from 'aurelia';
+import { RouterConfiguration } from '@aurelia/router';
+import { DialogConfigurationStandard } from '@aurelia/dialog';
+import { I18nConfiguration } from '@aurelia/i18n';
+import Backend from 'i18next-http-backend';
 
-export function configure(aurelia: Aurelia) {
+import 'bootstrap';
+import 'bootstrap-icons/font/bootstrap-icons.css';
+import 'nprogress/nprogress.css';
 
-	aurelia
-	.use
-	.standardConfiguration()
-	//.developmentLogging()
-	.plugin('aurelia-dialog', config => { // offical plug-in, see https://github.com/aurelia/dialog
-		config.useDefaults();
-		config.settings.lock = true;
-		config.settings.centerHorizontalOnly = false;
-		config.settings.startingZIndex = 5;
-	})
-	.plugin('aurelia-i18n', (instance) => { // offical plug-in, see https://github.com/aurelia/i18n
-        // register backend plugin
-        instance.i18next.use(i18nBackend);
-        // adapt options to your needs (see http://i18next.com/docs/options/)
-        // make sure to return the promise of the setup method, in order to guarantee proper loading
-        return instance.setup({
-			backend: {                                  // <-- configure backend settings
-				loadPath: './locales/{{lng}}.json', // <-- XHR settings for where to get the files from
-			},
-			lng : 'en',
-			attributes : ['t','i18n'],
-			fallbackLng : 'en',
-			debug : false
-        });
-    })
-	//.globalResources(['./loading-indicator']) // will load it with "require"
-	;
+import defaultTheme from 'bootstrap/dist/css/bootstrap.min.css?url';
+import cyborgTheme from 'bootswatch/dist/cyborg/bootstrap.min.css?url';
+import simplexTheme from 'bootswatch/dist/simplex/bootstrap.min.css?url';
+import superheroTheme from 'bootswatch/dist/superhero/bootstrap.min.css?url';
 
-	aurelia.start().then(() => aurelia.setRoot());
+import { App } from './app';
 
-}
+// select main global css (theme) by url param, e.g. "index.html?theme=cyborg"
+const themes = { cyborg: cyborgTheme, simplex: simplexTheme, superhero: superheroTheme };
+const themeLink = document.createElement('link');
+themeLink.rel = 'stylesheet';
+themeLink.href = themes[new URLSearchParams(window.location.search).get('theme') ?? ''] ?? defaultTheme;
+document.head.prepend(themeLink);
+
+Aurelia
+	.register(
+		// keep the url untouched: under file:// the router would rewrite "dist/index.html" to "dist/"
+		RouterConfiguration.customize({ useUrlFragmentHash: true, historyStrategy: 'none' }),
+		DialogConfigurationStandard.customize(settings => {
+			settings.options.modal = true;
+			settings.options.closedby = 'none';
+		}),
+		I18nConfiguration.customize(options => {
+			options.translationAttributeAliases = ['t', 'i18n'];
+			options.initOptions = {
+				plugins: [Backend],
+				backend: {
+					loadPath: './locales/{{lng}}.json',
+				},
+				lng: 'en',
+				fallbackLng: 'en',
+				debug: false
+			};
+		}),
+	)
+	.app({ host: document.querySelector('tilemap-app'), component: App })
+	.start();

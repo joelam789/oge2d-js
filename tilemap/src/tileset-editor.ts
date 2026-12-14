@@ -1,26 +1,20 @@
 
-import { autoinject } from 'aurelia-framework';
-import { EventAggregator, Subscription } from 'aurelia-event-aggregator';
-import { Router } from 'aurelia-router';
+import { IDisposable, IEventAggregator, resolve } from 'aurelia';
+import { IDialogService } from '@aurelia/dialog';
+import { I18N } from '@aurelia/i18n';
 
-import { DialogService } from 'aurelia-dialog';
-import { I18N } from 'aurelia-i18n';
-
-import { ipcRenderer } from "electron";
-
-import { SelectTilesetDlg } from "./popups/tileset/select-tileset";
-import { SaveTilesetDlg } from "./popups/tileset/save-tileset";
-import { NewTilesetDlg } from "./popups/tileset/new-tileset";
-import { EditTileDlg } from "./popups/tileset/edit-tile";
+import { SelectTileset } from "./popups/tileset/select-tileset";
+import { SaveTileset } from "./popups/tileset/save-tileset";
+import { NewTileset } from "./popups/tileset/new-tileset";
+import { EditTile } from "./popups/tileset/edit-tile";
 
 import { TileListCanvas } from "./controls/tile-list-canvas";
 
 import { HttpClient } from "./http-client";
-import { App } from './app';
+import { editorApi } from "./editor-api";
 import * as UI from './ui-messages';
 
-@autoinject()
-export class TilesetEditorPage {
+export class TilesetEditor {
 
     image: HTMLImageElement = null;
     listCanvas: HTMLCanvasElement = null;
@@ -38,26 +32,17 @@ export class TilesetEditorPage {
     currentRect: any = { x: 0, y: 0, w: 0, h: 0 };
     tileset: any = {};
 
-    subscribers: Array<Subscription> = [];
-    
-    constructor(public dialogService: DialogService, public router: Router, 
-                public i18n: I18N, public eventChannel: EventAggregator) {
+    subscribers: Array<IDisposable> = [];
 
-        this.subscribers = [];
+    tileListCanvas: TileListCanvas = null;
 
-    }
-
-    activate(parameters, routeConfig) {
-        console.log("activate");
-    }
-
-    deactivate() {
-        console.log("deactivate");
-    }
+    dialogService = resolve(IDialogService);
+    i18n = resolve(I18N);
+    eventChannel = resolve(IEventAggregator);
 
     attached() {
         console.log("attached");
-        this.listControl = (this as any).tileListCanvas;
+        this.listControl = this.tileListCanvas;
         this.listCanvas = this.listControl.canvas;
         this.imageCanvas = document.getElementById("tileset-img") as HTMLCanvasElement;
         this.cursorCanvas = document.getElementById("cursor-rect") as HTMLCanvasElement;
@@ -75,18 +60,10 @@ export class TilesetEditorPage {
         this.subscribers.push(this.eventChannel.subscribe(UI.SaveFileAs, data => this.openSaveTilesetDlg()));
     }
 
-    detached() {
-        console.log("detached");
+    detaching() {
+        console.log("detaching");
         for (let item of this.subscribers) item.dispose();
         this.subscribers = [];
-    }
- 
-    created() {
-        console.log("created");
-    }
-
-    canActivate() {
-        console.log("canActivate");
     }
 
     getRect(posX: number, posY: number, isFreeStyleSelection: boolean) {
@@ -297,16 +274,17 @@ export class TilesetEditorPage {
         
         if (!selectedTile) return;
 
-        this.dialogService.open({viewModel: EditTileDlg, model: { 
+        this.dialogService.open({component: () => EditTile, model: { 
                                     tile: selectedTile, 
                                     image: this.image,
                                     tileWidth: this.tileWidth, 
                                     tileHeight: this.tileHeight }})
         .whenClosed((response) => {
-            if (!response.wasCancelled && response.output) {
-                //console.log(response.output);
-                selectedTile.cost = response.output.cost;
-                selectedTile.speed = response.output.speed;
+            let output = response.value as any;
+            if (response.status == 'ok' && output) {
+                //console.log(output);
+                selectedTile.cost = output.cost;
+                selectedTile.speed = output.speed;
             } else {
                 console.log('Give up editing current tile');
             }
@@ -387,12 +365,11 @@ export class TilesetEditorPage {
 
     saveTileset() {
         if (this.tileset.image && this.tileset.name && this.tileset.tiles.length > 0) {
-            ipcRenderer.once("save-tileset-return", (event, result) => {
+            if (this.listControl) this.tileset.columnCount = this.listControl.columnCount;
+            editorApi.saveTileset(JSON.parse(JSON.stringify(this.tileset))).then((result) => {
                 if (result.err) alert(result.err);
                 else alert(this.i18n.tr("app.save-file-ok") + "\n\n" + result.url + "\n");
             });
-            if (this.listControl) this.tileset.columnCount = this.listControl.columnCount;
-            ipcRenderer.send("save-tileset", this.tileset);
         }
     }
 
@@ -445,16 +422,17 @@ export class TilesetEditorPage {
 
     openNewTilesetDlg() {
 
-        this.dialogService.open({viewModel: NewTilesetDlg, model: '' })
+        this.dialogService.open({component: () => NewTileset, model: '' })
         .whenClosed((response) => {
-            if (!response.wasCancelled && response.output) {
-                //console.log(response.output);
+            let output = response.value as any;
+            if (response.status == 'ok' && output) {
+                //console.log(output);
                 let tileset = JSON.parse(JSON.stringify(this.tileset));
-                let imgfilepath = response.output.image.replace(/\\/g, '/');
+                let imgfilepath = output.image.replace(/\\/g, '/');
                 tileset.image = "tilesets/" + imgfilepath.substring(imgfilepath.lastIndexOf('/')+1);
-                tileset.name = response.output.name;
-                tileset.tileWidth = response.output.tileWidth;
-                tileset.tileHeight = response.output.tileHeight;
+                tileset.name = output.name;
+                tileset.tileWidth = output.tileWidth;
+                tileset.tileHeight = output.tileHeight;
                 tileset.tiles = [];
                 this.tileWidth = tileset.tileWidth;
                 this.tileHeight = tileset.tileHeight;
@@ -470,8 +448,7 @@ export class TilesetEditorPage {
                         ctx.strokeRect(0, 0, this.cursorCanvas.width, this.cursorCanvas.height);
                     }
                 }
-                let newTilesetSetting = response.output;
-                ipcRenderer.once("copy-tileset-img-return", (event, img) => {
+                editorApi.copyTilesetImage(output.image).then((img) => {
                     if (img.err) alert(img.err);
                     else if (img.url) {
                         let ctx = this.imageCanvas ? this.imageCanvas.getContext('2d') : null;
@@ -488,7 +465,6 @@ export class TilesetEditorPage {
                         }
                     }
                 });
-                ipcRenderer.send("copy-tileset-img", newTilesetSetting.image);
 
             } else {
                 console.log('Give up creating a new tileset');
@@ -497,11 +473,12 @@ export class TilesetEditorPage {
     }
 
     openSelectTilesetDlg() {
-        this.dialogService.open({viewModel: SelectTilesetDlg, model: {multiple: false}})
+        this.dialogService.open({component: () => SelectTileset, model: {multiple: false}})
         .whenClosed((response) => {
-            if (!response.wasCancelled && response.output) {
-                //console.log(response.output);
-                if (response.output.length > 0) this.openTileset(response.output[0]);
+            let output = response.value as string[];
+            if (response.status == 'ok' && output) {
+                //console.log(output);
+                if (output.length > 0) this.openTileset(output[0]);
             } else {
                 console.log('Give up selecting tilesets');
             }
@@ -509,11 +486,12 @@ export class TilesetEditorPage {
     }
 
     openSaveTilesetDlg() {
-        this.dialogService.open({viewModel: SaveTilesetDlg, model: this.tileset.name})
+        this.dialogService.open({component: () => SaveTileset, model: this.tileset.name})
         .whenClosed((response) => {
-            if (!response.wasCancelled && response.output) {
-                //console.log(response.output);
-                if (response.output.length > 0) this.tileset.name = response.output;
+            let output = response.value as string;
+            if (response.status == 'ok' && output) {
+                //console.log(output);
+                if (output.length > 0) this.tileset.name = output;
                 this.saveTileset();
             } else {
                 console.log('Give up saving tileset');

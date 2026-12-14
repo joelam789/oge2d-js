@@ -1,49 +1,37 @@
-    
-<template>
+<import from="./styles.css"></import>
+<import from="./controls/loading-indicator"></import>
 
-  <require from="css/styles.css"></require>
-  <require from="controls/loading-indicator"></require>
+<loading-indicator loading.bind="router.isNavigating"></loading-indicator>
 
-  <loading-indicator loading.bind="router.isNavigating"></loading-indicator>
-
-  <nav class="navbar navbar-default navbar-fixed-top" role="navigation">
-    <div class="container-fluid">
-    <!-- Brand and toggle get grouped for better mobile display -->
-    <div class="navbar-header">
-      <a class="navbar-brand" href="#">Home</a>
-    </div>
-
-    <!-- Collect the nav links, forms, and other content for toggling -->
-    <div class="collapse navbar-collapse">
-      <ul class="nav navbar-nav">
-        <li class="${currentPage == 'tileset' ? 'active' : ''}"><a href="javascript:;" click.delegate="openPage('tileset-editor')" i18n="topbar.tileset">Tileset</a></li>
-        <li class="${currentPage == 'tilemap' ? 'active' : ''}"><a href="javascript:;" click.delegate="openPage('tilemap-editor')" i18n="topbar.tilemap">Tilemap</a></li>
-      </ul>
-      <ul class="nav navbar-nav navbar-right">
-        <li if.bind="currentPage.indexOf('tile') >= 0"><a href="javascript:;" click.delegate="createNewFile()"><span class="glyphicon glyphicon-file" aria-hidden="true"></span>&nbsp;<span i18n="topbar.new">New</span></a></li>
-        <li if.bind="currentPage.indexOf('tile') >= 0"><a href="javascript:;" click.delegate="openFile()"><span class="glyphicon glyphicon-folder-open" aria-hidden="true"></span>&nbsp;<span i18n="topbar.open">Open</span></a></li>
-        <li if.bind="currentPage.indexOf('tile') >= 0"><a href="javascript:;" click.delegate="saveFile()"><span class="glyphicon glyphicon-floppy-disk" aria-hidden="true"></span>&nbsp;<span i18n="topbar.save">Save</span></a></li>
-        <li if.bind="currentPage.indexOf('tile') >= 0"><a href="javascript:;" click.delegate="saveFileAs()"><span class="glyphicon glyphicon-floppy-save" aria-hidden="true"></span>&nbsp;<span i18n="topbar.saveas">Save as</span></a></li>
-        <li class="dropdown">
-            <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-                <img style="width: 20px; height: 20px;" i18n="topbar.flag-img"/>&nbsp;<span i18n="topbar.language">Language</span>&nbsp;<span class="caret"></span>
-            </a>
-            <ul class="dropdown-menu">
-              <li><a href="javascript:;" click.delegate="changeLang('en')" i18n="topbar.english">English</a></li>
-              <li><a href="javascript:;" click.delegate="changeLang('zh')" i18n="topbar.chinese">Chinese</a></li>
-            </ul>
-          </li>
-      </ul>
-      
-    </div><!-- /.navbar-collapse -->
-    
-  </div><!-- /.container-fluid -->
-  </nav>
-
+<nav class="navbar navbar-expand bg-body-tertiary fixed-top border-bottom">
   <div class="container-fluid">
-    <div class="row">
-      <router-view class="col-lg-12"></router-view>
-    </div>
-  </div>
+    <button type="button" class="navbar-brand btn btn-link" click.trigger="openPage('home')">Home</button>
 
-</template>
+    <ul class="navbar-nav me-auto">
+      <li class="nav-item"><button type="button" class="nav-link ${currentPage == 'tileset' ? 'active' : ''}" click.trigger="openPage('tileset-editor')" i18n="topbar.tileset">Tileset</button></li>
+      <li class="nav-item"><button type="button" class="nav-link ${currentPage == 'tilemap' ? 'active' : ''}" click.trigger="openPage('tilemap-editor')" i18n="topbar.tilemap">Tilemap</button></li>
+    </ul>
+
+    <ul class="navbar-nav">
+      <template if.bind="currentPage != 'home'">
+        <li class="nav-item"><button type="button" class="nav-link" click.trigger="createNewFile()"><i class="bi bi-file-earmark" aria-hidden="true"></i>&nbsp;<span i18n="topbar.new">New</span></button></li>
+        <li class="nav-item"><button type="button" class="nav-link" click.trigger="openFile()"><i class="bi bi-folder2-open" aria-hidden="true"></i>&nbsp;<span i18n="topbar.open">Open</span></button></li>
+        <li class="nav-item"><button type="button" class="nav-link" click.trigger="saveFile()"><i class="bi bi-floppy" aria-hidden="true"></i>&nbsp;<span i18n="topbar.save">Save</span></button></li>
+        <li class="nav-item"><button type="button" class="nav-link" click.trigger="saveFileAs()"><i class="bi bi-floppy2" aria-hidden="true"></i>&nbsp;<span i18n="topbar.saveas">Save as</span></button></li>
+      </template>
+      <li class="nav-item dropdown">
+        <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+          <img style="width: 20px; height: 20px;" i18n="[src]topbar.flag-img"/>&nbsp;<span i18n="topbar.language">Language</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><button type="button" class="dropdown-item" click.trigger="changeLang('en')" i18n="topbar.english">English</button></li>
+          <li><button type="button" class="dropdown-item" click.trigger="changeLang('zh')" i18n="topbar.chinese">Chinese</button></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <au-viewport></au-viewport>
+</div>

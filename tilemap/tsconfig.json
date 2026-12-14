@@ -1,15 +1,16 @@
 {
     "compilerOptions": {
-        "target": "es5",
-        "lib": ["es2015", "dom"],
-        "module": "commonjs",
-        "experimentalDecorators": true,
-        "emitDecoratorMetadata": true,
-        "allowSyntheticDefaultImports": true,
+        "target": "es2022",
+        "lib": ["es2023", "dom", "dom.iterable"],
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "types": ["node", "vite/client"],
+        "isolatedModules": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "strict": false,
         "noImplicitAny": false,
-        "noEmitOnError": true,
-        "removeComments": true,
-        "noResolve": false,
-        "sourceMap": true
-    }
+        "noEmit": true
+    },
+    "include": ["src", "electron", "vite.config.ts", "vite.electron.config.ts"]
 }

@@ -1,47 +1,39 @@
 
-import { autoinject } from 'aurelia-framework';
-import { EventAggregator } from 'aurelia-event-aggregator';
-import { Router, RouterConfiguration } from 'aurelia-router';
+import { IEventAggregator, resolve } from 'aurelia';
+import { ICurrentRoute, IRouter } from '@aurelia/router';
+import { I18N } from '@aurelia/i18n';
 
-import { DialogService } from 'aurelia-dialog';
-import { I18N } from 'aurelia-i18n';
+import { Home } from './home';
+import { TilesetEditor } from './tileset-editor';
+import { TilemapEditor } from './tilemap-editor';
 
 import * as UI from './ui-messages';
 
-@autoinject()
 export class App {
 
-	router: Router;
+	static routes = [
+		{ path: ['', 'home'],     component: Home,          id: 'home',    title: 'Home' },
+		{ path: 'tileset-editor', component: TilesetEditor, id: 'tileset', title: 'Tileset' },
+		{ path: 'tilemap-editor', component: TilemapEditor, id: 'tilemap', title: 'Tilemap' }
+	];
 
-	static page: string = "app";
 	static lang: string = "en";
 
-	constructor(public i18n: I18N, public eventChannel: EventAggregator, public dialogService: DialogService) {
-	}
+	router = resolve(IRouter);
+	currentRoute = resolve(ICurrentRoute);
+	i18n = resolve(I18N);
+	eventChannel = resolve(IEventAggregator);
 
-	attached(argument) {
-		// Invoked once the component is attached to the DOM...
-	}
-
-	detached(argument) {
-		// Invoked when component is detached from the dom
-	}
-
-	configureRouter(config: RouterConfiguration, router: Router) {
-		config.title = 'Editor';
-		config.map([
-			{ route: ['', 'home'],     moduleId: 'home',           name: 'home',    title: 'Home'},
-			{ route: 'tileset-editor', moduleId: 'tileset-editor', name: 'tileset', title: 'Tileset'},
-			{ route: 'tilemap-editor', moduleId: 'tilemap-editor', name: 'tilemap', title: 'Tilemap'}
-		]);
-		this.router = router;
+	attached() {
+		document.getElementById("app").style.display = 'block';
+		document.getElementById("loading").style.display = 'none';
 	}
 
 	get currentPage(): string {
-		if (this.router.currentInstruction) {
-			App.page = this.router.currentInstruction.config.name;
-		}
-		return App.page;
+		let path = this.currentRoute.path;
+		if (path.startsWith('tileset-editor')) return 'tileset';
+		if (path.startsWith('tilemap-editor')) return 'tilemap';
+		return 'home';
 	}
 
 	createNewFile() {
@@ -61,16 +53,15 @@ export class App {
 	}
 
 	openPage(page: string) {
-		this.router.navigate(page);
+		this.router.load(page);
 	}
 
 	changeLang(lang: string) {
-        this.i18n.setLocale(lang)
-        .then(() => {
-            App.lang = this.i18n.getLocale();
-            console.log(App.lang);
-        });
+		this.i18n.setLocale(lang)
+		.then(() => {
+			App.lang = this.i18n.getLocale();
+			console.log(App.lang);
+		});
 	}
-	
-	
+
 }

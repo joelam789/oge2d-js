@@ -1,10 +1,9 @@
-import { autoinject } from 'aurelia-framework';
-import { DialogController } from 'aurelia-dialog';
+import { resolve } from 'aurelia';
+import { IDialogController } from '@aurelia/dialog';
 
-import { ipcRenderer } from "electron";
+import { editorApi } from "../../editor-api";
 
-@autoinject
-export class NewTilesetDlg {
+export class NewTileset {
 
     message: any = null;
     setting: any = {
@@ -14,9 +13,7 @@ export class NewTilesetDlg {
         image: ""
     };
 
-    constructor(public controller: DialogController) {
-        //controller.settings.centerHorizontalOnly = true;
-    }
+    controller = resolve(IDialogController);
 
     activate(message) {
         this.message = message;
@@ -35,9 +32,8 @@ export class NewTilesetDlg {
     }
 
     openSelectFileDlg() {
-        ipcRenderer.once("select-img-dlg-return", (event, path) => {
+        editorApi.selectImageFile().then((path) => {
             if (path && path.length > 0) this.setting.image = path;
         });
-        ipcRenderer.send("show-select-img-dlg");
     }
 }

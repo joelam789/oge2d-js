@@ -1,14 +1,11 @@
-import { autoinject, customElement, bindable, observable } from 'aurelia-framework';
-import { I18N } from "aurelia-i18n";
+import { INode, resolve } from 'aurelia';
 
-@autoinject()
-@customElement('tile-list-canvas')
 export class TileListCanvas {
 
-    @bindable image: HTMLImageElement = null;
-    @bindable tileset: any = null;
+    image: HTMLImageElement = null;
+    tileset: any = null;
 
-    @observable columnCount = 8;
+    columnCount = 8;
     selectedRects = [];
 
     isMouseDown: boolean = false;
@@ -18,30 +15,9 @@ export class TileListCanvas {
 
     tileRect: any = null;
 
-    private _canvas: HTMLCanvasElement = null;
+    canvas: HTMLCanvasElement = null;
 
-    constructor(public element: Element, public i18n: I18N) {
-    }
-
-    private findCanvas(element: Element) {
-        let canvas: HTMLCanvasElement = element as HTMLCanvasElement;
-        if (canvas && canvas.getContext) return canvas;
-        else {
-            canvas = null;
-            if (element && element.children && element.children.length > 0) {
-                for (let i=0; i<element.children.length; i++) {
-                    canvas = this.findCanvas(element.children[i]);
-                    if (canvas) return canvas;
-                }
-            }
-        }
-        return canvas;
-    }
-
-    get canvas(): HTMLCanvasElement {
-        if (this._canvas == null) this._canvas = this.findCanvas(this.element);
-        return this._canvas;
-    }
+    element = resolve(INode) as HTMLElement;
 
     getCurrentTileRect(tileset, rects) {
         let selectedTile = null;
@@ -235,11 +211,11 @@ export class TileListCanvas {
         console.log("tile-list-canvas attached");
     }
 
-    detached() {
-        console.log("tile-list-canvas detached");
+    detaching() {
+        console.log("tile-list-canvas detaching");
     }
 
-    private tilesetChanged(newValue, oldValue) {
+    tilesetChanged(newValue, oldValue) {
         this.startRect = null;
         this.endRect = null;
         let rect = null;
@@ -249,7 +225,7 @@ export class TileListCanvas {
         this.refresh();
     }
 
-    private columnCountChanged(newValue, oldValue) {
+    columnCountChanged(newValue, oldValue) {
         this.selectedRects = [];
         this.startRect = null;
         this.endRect = null;
@@ -370,7 +346,7 @@ export class TileListCanvas {
         this.element.dispatchEvent(event);
     }
 
-    private onTileClick(e) {
+    onTileClick(e) {
         let rect = this.getRect(e.offsetX, e.offsetY);
         if (rect.w > 0 && rect.h > 0) {
             if (e.ctrlKey === true) {
@@ -396,7 +372,7 @@ export class TileListCanvas {
         this.element.dispatchEvent(event);
     }
 
-    private onTileDoubleClick(e) {
+    onTileDoubleClick(e) {
         let event = new CustomEvent('tile-dblclick', {
             detail: e,
             bubbles: true
@@ -404,7 +380,7 @@ export class TileListCanvas {
         this.element.dispatchEvent(event);
     }
 
-    private refresh() {
+    refresh() {
         if (this.image == undefined || this.image == null) return;
         if (this.tileset == undefined || this.tileset == null) return;
         if (this.tileset.tiles == undefined || this.tileset.tiles == null) return;

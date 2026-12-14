@@ -1,14 +1,14 @@
-<template>
-    <div class="row">
-        <div show.bind="tileset && image" class="form-group" style="margin-left: 15px; width: 200px;">
-        <input type="number" min="1" max="12" step="1" class="form-control input-md" placeholder="" value.bind="columnCount" />
-        </div>
-    </div>
-    <div class="row" style="margin-left: 2px;">
-        <!-- <canvas click.trigger="onTileClick($event)" dblclick.trigger="onTileDoubleClick($event)"></canvas> -->
-        <canvas mousedown.delegate="onMouseDown($event)" 
-                mousemove.delegate="onMouseMove($event)"
-                mouseup.delegate="onMouseUp($event)"
-                dblclick.delegate="onTileDoubleClick($event)"></canvas>
-    </div>
-</template>
+<bindable name="image"></bindable>
+<bindable name="tileset"></bindable>
+<bindable name="columnCount"></bindable>
+
+<div show.bind="tileset && image" class="mb-2" style="width: 200px;">
+    <input type="number" min="1" max="12" step="1" class="form-control" placeholder="" value.bind="columnCount" />
+</div>
+<div>
+    <canvas ref="canvas"
+            mousedown.trigger="onMouseDown($event)"
+            mousemove.trigger="onMouseMove($event)"
+            mouseup.trigger="onMouseUp($event)"
+            dblclick.trigger="onTileDoubleClick($event)"></canvas>
+</div>

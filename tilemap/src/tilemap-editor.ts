@@ -1,28 +1,22 @@
 
-import { autoinject, BindingEngine } from 'aurelia-framework';
-import { EventAggregator, Subscription } from 'aurelia-event-aggregator';
-import { Router } from 'aurelia-router';
-
-import { DialogService } from 'aurelia-dialog';
-import { I18N } from 'aurelia-i18n';
-
-import { ipcRenderer } from "electron";
+import { IDisposable, IEventAggregator, IObserverLocator, resolve } from 'aurelia';
+import { IDialogService } from '@aurelia/dialog';
+import { I18N } from '@aurelia/i18n';
 
 import { TileListCanvas } from "./controls/tile-list-canvas";
-import { NewTilemapDlg } from "./popups/tilemap/new-tilemap";
-import { SaveTilemapDlg } from "./popups/tilemap/save-tilemap";
-import { SelectTilesetDlg } from "./popups/tileset/select-tileset";
-import { SelectTilemapDlg } from "./popups/tilemap/select-tilemap";
-import { ResizeTilemapDlg } from "./popups/tilemap/resize-tilemap";
-import { SetCostDlg } from "./popups/tilemap/set-cost";
+import { NewTilemap } from "./popups/tilemap/new-tilemap";
+import { SaveTilemap } from "./popups/tilemap/save-tilemap";
+import { SelectTileset } from "./popups/tileset/select-tileset";
+import { SelectTilemap } from "./popups/tilemap/select-tilemap";
+import { ResizeTilemap } from "./popups/tilemap/resize-tilemap";
+import { SetCost } from "./popups/tilemap/set-cost";
 
-import { App } from './app';
 import { HttpClient } from "./http-client";
+import { editorApi } from "./editor-api";
 
 import * as UI from './ui-messages';
 
-@autoinject()
-export class TilemapEditorPage {
+export class TilemapEditor {
 
     tileset: any = {};
     tilesets: Array<any> = [];
@@ -59,33 +53,26 @@ export class TilemapEditorPage {
     histCursor = -1;
     histRecords = [];
 
-    subscribers: Array<Subscription> = [];
+    subscribers: Array<IDisposable> = [];
+
+    tileListCanvas: TileListCanvas = null;
 
     private _loadingTilesets: Array<string> = [];
 
-    constructor(public dialogService: DialogService, public router: Router, 
-        public binding: BindingEngine, public i18n: I18N, public eventChannel: EventAggregator) {
-
-        this.subscribers = [];
-    }
+    dialogService = resolve(IDialogService);
+    observerLocator = resolve(IObserverLocator);
+    i18n = resolve(I18N);
+    eventChannel = resolve(IEventAggregator);
 
     private gridFlagsChanged() {
         console.log("gridFlagsChanged");
         this.refreshTilemapGrids();
     }
 
-    activate(parameters, routeConfig) {
-        console.log("activate");
-    }
-
-    deactivate() {
-        console.log("deactivate");
-    }
-
     attached() {
         console.log("attached");
         this.isMouseDown = false;
-        this.tilesetControl = (this as any).tileListCanvas;
+        this.tilesetControl = this.tileListCanvas;
         this.tilesetCanvas = this.tilesetControl.canvas;
         this.tilemapBg = document.getElementById("tilemap-bg") as HTMLCanvasElement;
         this.tilemapGrids = document.getElementById("tilemap-grid") as HTMLCanvasElement;
@@ -101,9 +88,10 @@ export class TilemapEditorPage {
 
         this.subscribers = [];
 
-        this.subscribers.push(this.binding
-            .collectionObserver(this.gridFlags)
-            .subscribe(() => this.gridFlagsChanged()));
+        let gridFlagsObserver = this.observerLocator.getArrayObserver(this.gridFlags);
+        let gridFlagsSubscriber = { handleCollectionChange: () => this.gridFlagsChanged() };
+        gridFlagsObserver.subscribe(gridFlagsSubscriber);
+        this.subscribers.push({ dispose: () => gridFlagsObserver.unsubscribe(gridFlagsSubscriber) });
 
         this.subscribers.push(this.eventChannel.subscribe(UI.CreateNewFile, data => this.openNewTilemapDlg()));
         this.subscribers.push(this.eventChannel.subscribe(UI.OpenFile, data => this.openSelectTilemapDlg()));
@@ -111,8 +99,8 @@ export class TilemapEditorPage {
         this.subscribers.push(this.eventChannel.subscribe(UI.SaveFileAs, data => this.openSaveTilemapDlg()));
     }
 
-    detached() {
-        console.log("detached");
+    detaching() {
+        console.log("detaching");
         for (let item of this.subscribers) item.dispose();
         this.subscribers = [];
     }
@@ -319,11 +307,11 @@ export class TilemapEditorPage {
                 //&& (this.startRect.x != this.endRect.x || this.startRect.y != this.endRect.y)
                 ) {
                 
-                this.dialogService.open({viewModel: SetCostDlg, model: 0})
+                this.dialogService.open({component: () => SetCost, model: 0})
                 .whenClosed((response) => {
-                    if (!response.wasCancelled && response.output != undefined) {
-                        //console.log(response.output);
-                        let cost = response.output;
+                    if (response.status == 'ok' && response.value != undefined) {
+                        //console.log(response.value);
+                        let cost = response.value as number;
                         let x= 0, y = 0, pos = 0;
                         for (let row=0; row<this.tilemap.rowCount; row++) {
                             for (let col=0; col<this.tilemap.columnCount; col++) {
@@ -350,11 +338,11 @@ export class TilemapEditorPage {
     }
 
     resetMapSize() {
-        this.dialogService.open({viewModel: ResizeTilemapDlg, model: this.tilemap.rowCount + "," + this.tilemap.columnCount})
+        this.dialogService.open({component: () => ResizeTilemap, model: this.tilemap.rowCount + "," + this.tilemap.columnCount})
                 .whenClosed((response) => {
-                    if (!response.wasCancelled && response.output) {
-                        //console.log(response.output);
-                        let settings = response.output;
+                    if (response.status == 'ok' && response.value) {
+                        //console.log(response.value);
+                        let settings = response.value as any;
                         this.resizeMap(settings.rowCount, settings.columnCount);
                         console.log(this.tilemap);
                         this.refreshTilemap();
@@ -440,18 +428,19 @@ export class TilemapEditorPage {
         }
     }
 
-    changeCurrentTileset() {
+    changeCurrentTileset(tilesetName?: string) {
+        if (tilesetName) this.selectedTilesetName = tilesetName;
         this.openTileset(this.selectedTilesetName);
     }
 
     openSelectTilesetDlg() {
-        this.dialogService.open({viewModel: SelectTilesetDlg, model: {multiple: true}})
+        this.dialogService.open({component: () => SelectTileset, model: {multiple: true}})
         .whenClosed((response) => {
-            if (!response.wasCancelled && response.output) {
-                //console.log(response.output);
-                //if (response.output.length > 0) this.openTileset(response.output[0]);
+            let output = response.value as string[];
+            if (response.status == 'ok' && output) {
+                //console.log(output);
                 let tilesetNames = [];
-                for (let item of response.output) {
+                for (let item of output) {
                     let existing = false;
                     for (let tileset of this.tilesets) {
                         if (tileset.name == item) {
@@ -479,19 +468,20 @@ export class TilemapEditorPage {
 
     openNewTilemapDlg() {
 
-        this.dialogService.open({viewModel: NewTilemapDlg, model: '' })
+        this.dialogService.open({component: () => NewTilemap, model: '' })
         .whenClosed((response) => {
-            if (!response.wasCancelled && response.output) {
-                //console.log(response.output);
+            let output = response.value as any;
+            if (response.status == 'ok' && output) {
+                //console.log(output);
                 let tilemap = JSON.parse(JSON.stringify(this.tilemap));
-                tilemap.name = response.output.name;
-                tilemap.tileWidth = response.output.tileWidth;
-                tilemap.tileHeight = response.output.tileHeight;
-                tilemap.columnCount = response.output.columnCount;
-                tilemap.rowCount = response.output.rowCount;
-                tilemap.bgcolor = response.output.bgcolor;
+                tilemap.name = output.name;
+                tilemap.tileWidth = output.tileWidth;
+                tilemap.tileHeight = output.tileHeight;
+                tilemap.columnCount = output.columnCount;
+                tilemap.rowCount = output.rowCount;
+                tilemap.bgcolor = output.bgcolor;
                 tilemap.tilesetNames = [];
-                Array.prototype.push.apply(tilemap.tilesetNames, response.output.tilesetNames);
+                Array.prototype.push.apply(tilemap.tilesetNames, output.tilesetNames);
                 tilemap.cells = [];
                 for (let i=0; i<tilemap.columnCount*tilemap.rowCount; i++) {
                     tilemap.cells.push({ids:[-1, -1]});
@@ -763,11 +753,10 @@ export class TilemapEditorPage {
 
     saveTilemap() {
         if (this.tilemap && this.tilemap.name && this.tilemap.cells.length > 0) {
-            ipcRenderer.once("save-tilemap-return", (event, result) => {
+            editorApi.saveTilemap(JSON.parse(JSON.stringify(this.tilemap))).then((result) => {
                 if (result.err) alert(result.err);
                 else alert(this.i18n.tr("app.save-file-ok") + "\n\n" + result.url + "\n");
             });
-            ipcRenderer.send("save-tilemap", this.tilemap);
         }
     }
 
@@ -1005,11 +994,12 @@ export class TilemapEditorPage {
     }
 
     openSelectTilemapDlg() {
-        this.dialogService.open({viewModel: SelectTilemapDlg})
+        this.dialogService.open({component: () => SelectTilemap})
         .whenClosed((response) => {
-            if (!response.wasCancelled && response.output) {
-                //console.log(response.output);
-                if (response.output.length > 0) this.openTilemap(response.output[0]);
+            let output = response.value as string[];
+            if (response.status == 'ok' && output) {
+                //console.log(output);
+                if (output.length > 0) this.openTilemap(output[0]);
             } else {
                 console.log('Give up selecting tilemap');
             }
@@ -1017,11 +1007,12 @@ export class TilemapEditorPage {
     }
 
     openSaveTilemapDlg() {
-        this.dialogService.open({viewModel: SaveTilemapDlg, model: this.tilemap.name})
+        this.dialogService.open({component: () => SaveTilemap, model: this.tilemap.name})
         .whenClosed((response) => {
-            if (!response.wasCancelled && response.output) {
-                //console.log(response.output);
-                if (response.output.length > 0) this.tilemap.name = response.output;
+            let output = response.value as string;
+            if (response.status == 'ok' && output) {
+                //console.log(output);
+                if (output.length > 0) this.tilemap.name = output;
                 this.saveTilemap();
             } else {
                 console.log('Give up saving tilemap');

@@ -1,17 +1,12 @@
-import { autoinject } from 'aurelia-framework';
-import { DialogController } from 'aurelia-dialog';
+import { resolve } from 'aurelia';
+import { IDialogController } from '@aurelia/dialog';
 
-import { ipcRenderer } from "electron";
-
-@autoinject
-export class SaveTilemapDlg {
+export class SaveTilemap {
 
     message: any = null;
     tilemapName: string = "";
 
-    constructor(public controller: DialogController) {
-        //controller.settings.centerHorizontalOnly = true;
-    }
+    controller = resolve(IDialogController);
 
     activate(message) {
         this.message = message;

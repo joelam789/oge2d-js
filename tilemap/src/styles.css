@@ -1,0 +1,46 @@
+body {
+  padding-top: 70px;
+}
+
+section {
+  margin: 0 20px;
+}
+
+a:focus {
+  outline: none;
+}
+
+.navbar-brand.btn-link {
+  text-decoration: none;
+}
+
+/* the native <dialog> element used by @aurelia/dialog */
+dialog {
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog-card {
+  width: 500px;
+  max-width: 90vw;
+  max-height: 90vh;
+}
+
+.dialog-card.dialog-card-lg {
+  width: 800px;
+}
+
+.dialog-card .card-body {
+  overflow-y: auto;
+}
+
+li.list-group-item {
+  list-style: none;
+  cursor: pointer;
+}

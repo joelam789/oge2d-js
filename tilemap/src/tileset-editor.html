@@ -1,54 +1,39 @@
-<template>
-    <require from="controls/tile-list-canvas"></require>
-    <div class="section">
-      <div class="container-fluid" style="user-select: none;">
-        <div class="row">
-          <div class="col-lg-3">
-            <div class="row">
-              <div class="btn-group">
-                <a href="javascript:;" class="${image.src.length > 0 ? 'btn btn-default' : 'btn btn-default disabled'}" 
-                  click.trigger="editTile()" i18n="tileset.edit">Edit</a>
-                <a href="javascript:;" class="${image.src.length > 0 ? 'btn btn-default' : 'btn btn-default disabled'}" 
-                  click.trigger="removeTiles()" i18n="tileset.remove">Remove</a>
-                <a href="javascript:;" class="${image.src.length > 0 ? 'btn btn-default' : 'btn btn-default disabled'}" 
-                  click.trigger="clear()" i18n="tileset.clear">Clear</a>
-              </div>
-            </div>
-            <div class="row">&nbsp;</div>
-            <div class="row">
-              <tile-list-canvas view-model.ref="tileListCanvas" style="width: 100%; height: ${maxListCanvasHeight}px; overflow: auto;"
-                image.bind="image" tileset.bind="tileset" tile-dblclick.delegate="editTile()"></tile-list-canvas>
-            </div>
+<import from="./controls/tile-list-canvas"></import>
+<div class="section">
+  <div class="container-fluid" style="user-select: none;">
+    <div class="row">
+      <div class="col-3">
+        <div class="btn-group mb-3">
+          <button type="button" class="btn btn-secondary" disabled.bind="!tileset.image"
+            click.trigger="editTile()" i18n="tileset.edit">Edit</button>
+          <button type="button" class="btn btn-secondary" disabled.bind="!tileset.image"
+            click.trigger="removeTiles()" i18n="tileset.remove">Remove</button>
+          <button type="button" class="btn btn-secondary" disabled.bind="!tileset.image"
+            click.trigger="clear()" i18n="tileset.clear">Clear</button>
+        </div>
+        <tile-list-canvas component.ref="tileListCanvas" style="display: block; width: 100%; height: ${maxListCanvasHeight}px; overflow: auto;"
+          image.bind="image" tileset.bind="tileset" tile-dblclick.trigger="editTile()"></tile-list-canvas>
+      </div>
+      <div class="col-9">
+        <div class="d-flex align-items-center gap-4 mb-3">
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary"
+              disabled.bind="(startRect && endRect && startRect.x != endRect.x) || selectedRects.length == 0"
+              click.trigger="addNewTile()" i18n="tileset.add-a-tile">Add a tile</button>
+            <button type="button" class="btn btn-secondary"
+              disabled.bind="!startRect || !endRect || freeSelectionFlags.length > 0"
+              click.trigger="autoAddTiles()" i18n="tileset.add-tiles">Add tiles</button>
           </div>
-          <div class="col-lg-9">
-            <div class="row">
-                <div class="col-lg-3">
-                <div class="btn-group">
-                    <button type="button" class="btn btn-default" 
-                      disabled.bind="(startRect && endRect && startRect.x != endRect.x) || selectedRects.length == 0" 
-                      click.trigger="addNewTile()" i18n="tileset.add-a-tile">Add a tile</button>
-                    <button type="button" class="btn btn-default" 
-                      disabled.bind="!startRect || !endRect || freeSelectionFlags.length > 0" 
-                      click.trigger="autoAddTiles()" i18n="tileset.add-tiles">Add tiles</button>
-                </div>
-                </div>
-                <div class="col-lg-2">
-                <div class="form-group">
-                    <div class="checkbox">
-                      <label><input type="checkbox" value="freeSelection" checked.bind="freeSelectionFlags"><span i18n="tileset.free-style">Free style selection</span></label>
-                    </div>
-                </div>
-                </div>
-            </div>
-            <div class="row">
-              <div style="margin-left: 20px; width: calc(100% - 20px); height: ${maxImageCanvasHeight}px; overflow: auto; position: relative;">
-              <canvas id="tileset-img" style="position: absolute; left: 0; top: 0; z-index: 1;"></canvas>
-              <canvas id="cursor-rect" width="1" height="1" style="position: absolute; left: 0; top: 0; z-index: 2; pointer-events:none; visibility: hidden;"></canvas>
-              </div>
-            </div>
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="free-selection" model.bind="'freeSelection'" checked.bind="freeSelectionFlags">
+            <label class="form-check-label" for="free-selection" i18n="tileset.free-style">Free style selection</label>
           </div>
+        </div>
+        <div style="margin-left: 20px; width: calc(100% - 20px); height: ${maxImageCanvasHeight}px; overflow: auto; position: relative;">
+          <canvas id="tileset-img" style="position: absolute; left: 0; top: 0; z-index: 1;"></canvas>
+          <canvas id="cursor-rect" width="1" height="1" style="position: absolute; left: 0; top: 0; z-index: 2; pointer-events:none; visibility: hidden;"></canvas>
         </div>
       </div>
     </div>
-
-</template>
+  </div>
+</div>

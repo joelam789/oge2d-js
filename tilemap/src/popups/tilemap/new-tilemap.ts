@@ -1,10 +1,9 @@
-import { autoinject } from 'aurelia-framework';
-import { DialogController } from 'aurelia-dialog';
+import { resolve } from 'aurelia';
+import { IDialogController } from '@aurelia/dialog';
 
-import { ipcRenderer } from "electron";
+import { editorApi } from "../../editor-api";
 
-@autoinject
-export class NewTilemapDlg {
+export class NewTilemap {
 
     message: any = null;
     setting: any = {
@@ -20,18 +19,15 @@ export class NewTilemapDlg {
 
     tilesets: Array<any> = [];
 
-    constructor(public controller: DialogController) {
-        //controller.settings.centerHorizontalOnly = true;
-    }
+    controller = resolve(IDialogController);
 
     activate(message) {
         this.message = message;
-        ipcRenderer.once("get-tileset-list-return", (event, list) => {
+        editorApi.getTilesetList().then((list) => {
             if (list && list.length > 0) {
                 for (let item of list) this.tilesets.push({name: item, selected: false});
             }
         });
-        ipcRenderer.send("get-tileset-list");
     }
 
     deactivate() {

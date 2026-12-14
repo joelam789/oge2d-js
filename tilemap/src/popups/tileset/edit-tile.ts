@@ -1,8 +1,7 @@
-import { autoinject } from 'aurelia-framework';
-import { DialogController } from 'aurelia-dialog';
+import { resolve } from 'aurelia';
+import { IDialogController } from '@aurelia/dialog';
 
-@autoinject
-export class EditTileDlg {
+export class EditTile {
 
 	message: any = null;
 	image: HTMLImageElement = null;
@@ -21,9 +20,7 @@ export class EditTileDlg {
 	
 	animationTimer: any = null;
 
-    constructor(public controller: DialogController) {
-        //controller.settings.centerHorizontalOnly = true;
-    }
+    controller = resolve(IDialogController);
 
     activate(message) {
         this.message = message;
@@ -49,7 +46,7 @@ export class EditTileDlg {
 	}
 	
 	attached() {
-        console.log("EditTileDlg - attached");
+        console.log("EditTile - attached");
 		this.tileCanvas = document.getElementById("tile-canvas") as HTMLCanvasElement;
 		if (this.tileCanvas) {
 			this.tileCanvas.width = this.tileWidth;
@@ -62,8 +59,8 @@ export class EditTileDlg {
         this.animationTimer = setInterval(() => this.refreshCanvas(), Math.round(1000/(60 * this.tile.speed)));
     }
 
-    detached() {
-		console.log("EditTileDlg - detached");
+    detaching() {
+		console.log("EditTile - detaching");
 		if (this.animationTimer != null) {
             clearInterval(this.animationTimer);
             this.animationTimer = null;
