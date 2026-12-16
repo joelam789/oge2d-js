@@ -404,16 +404,44 @@ export class Display implements Updater {
     }
 
     // PIXI.RenderLayer forgets an object once it is removed from its parent,
-    // so remember the layer and attach the object again whenever it is added back
+    // so remember the layer and attach the object again whenever it is added back.
+    // Never attach a child to the same layer as an ancestor: the layer walks the
+    // parent and then the child again, which double-draws Text/NineSlice (ghosting).
     setRenderLayer(pixispr: any, layer: PIXI.RenderLayer) {
         if (pixispr.oge2dRenderLayer == undefined) {
-            pixispr.on("added", () => {
-                let targetLayer = pixispr.oge2dRenderLayer;
-                if (targetLayer && pixispr.parentRenderLayer !== targetLayer) targetLayer.attach(pixispr);
-            });
+            pixispr.on("added", () => this.rebindRenderLayer(pixispr));
         }
         pixispr.oge2dRenderLayer = layer;
+        this.rebindRenderLayer(pixispr);
+    }
+
+    private rebindRenderLayer(pixispr: any) {
+        const layer: PIXI.RenderLayer = pixispr.oge2dRenderLayer;
+        if (!layer) return;
+
+        let ancestor = pixispr.parent;
+        while (ancestor) {
+            if (ancestor.parentRenderLayer === layer || ancestor.oge2dRenderLayer === layer) {
+                if (pixispr.parentRenderLayer === layer) layer.detach(pixispr);
+                return;
+            }
+            ancestor = ancestor.parent;
+        }
+
         if (pixispr.parent && pixispr.parentRenderLayer !== layer) layer.attach(pixispr);
+
+        // Parent joined this layer after children were already attached.
+        this.detachSameLayerDescendants(pixispr, layer);
+    }
+
+    private detachSameLayerDescendants(node: any, layer: PIXI.RenderLayer) {
+        const children = node.children;
+        if (!children || children.length <= 0) return;
+        for (let i = 0; i < children.length; i++) {
+            const child = children[i];
+            if (child.parentRenderLayer === layer) layer.detach(child);
+            this.detachSameLayerDescendants(child, layer);
+        }
     }
 
     updateLayerOrder(scene: Scene) {
@@ -507,6 +535,12 @@ export class Display implements Updater {
         for (let sprite of sprites) {
             this.updateSpriteParentNode(sprite,
                 sprite.components.stage && stageContainer ? stageContainer : sceneContainer);
+        }
+        // Parent links may have changed without an "added" event (already parented).
+        // Rebind so same-layer ancestors never leave children double-attached.
+        for (let sprite of sprites) {
+            let obj = sprite.components["display"] ? sprite.components["display"].object : null;
+            if (obj && obj.oge2dRenderLayer) this.rebindRenderLayer(obj);
         }
     }
 
