@@ -109,7 +109,7 @@ export class Loader {
                         block.u8array = bytes;
                         Loader.loadPackContent(url, cache, callback);
                     });
-                } else if (ext == ".mp3" || ext == ".m4a" || ext == ".ogg" || ext == ".aac" || ext == ".wav") {
+                } else if (ext == ".mp3" || ext == ".m4a" || ext == ".ogg" || ext == ".aac" || ext == ".wav" || ext == ".mp4") {
                     Loader.blobToBuffer(block.blob, (buffer) => {
                         block.blob = null;
                         block.buffer = buffer;

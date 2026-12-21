@@ -32,6 +32,7 @@ export class Preload {
             else if (content == "sounds") this.total += this._setting["sounds"].length;
             else if (content == "images") this.total += this._setting["images"].length;
             else if (content == "jsons") this.total += this._setting["jsons"].length;
+            else if (content == "movies") this.total += this._setting["movies"].length;
         }
         return this.total;
     }
@@ -114,6 +115,21 @@ export class Preload {
                 }
                 //console.log("loading jsons: "); console.log(jsons);
                 this._libraries["json"].loadJsons(urls, (objs) => this.loadOneByOne(callback, progress), (c, t) => {
+                    this.current++;
+                    if (progress) progress(this.current, this.total);
+                });
+
+            } else if (content == "movies") {
+
+                let movies = this._setting["movies"], urls = [];
+                for (let movie of movies) {
+                    let url = movie;
+                    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                        url = "video/movies/" + url + (url.indexOf('.') >= 0 ? '' : '.mp4');
+                    }
+                    urls.push(url);
+                }
+                this._libraries["movie"].loadMovies(urls, (objs) => this.loadOneByOne(callback, progress), (c, t) => {
                     this.current++;
                     if (progress) progress(this.current, this.total);
                 });

@@ -17,6 +17,7 @@ import { Audio } from "./oge2d/library/audio";
 import { Texture } from "./oge2d/library/texture";
 import { Script } from "./oge2d/library/script";
 import { Preload } from "./oge2d/library/preload";
+import { Movie } from "./oge2d/library/movie";
 
 export const app = new App({
     systems:
@@ -38,7 +39,8 @@ export const app = new App({
 		audio: new Audio(),
 		image: new Texture(),
 		script: new Script(),
-		preload: new Preload()
+		preload: new Preload(),
+		movie: new Movie()
 	}
 });
 

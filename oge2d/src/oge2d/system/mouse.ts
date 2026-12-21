@@ -57,17 +57,15 @@ export class Mouse implements Updater {
                             (navigator.userAgent.indexOf('iPad') >= 0 || navigator.userAgent.indexOf('iPhone') >= 0);
         needPlayDummy = true; // ...
         if (needPlayDummy) {
-            let audiolib = this._game.libraries["audio"];
-            if (audiolib) {
-                window.addEventListener("touchend", () => {
-                    if (this._game.libraries["audio"].isPlayingDummy == false)
-                        this._game.libraries["audio"].playDummy();
-                });
-                window.addEventListener("mousedown", () => {
-                    if (this._game.libraries["audio"].isPlayingDummy == false)
-                        this._game.libraries["audio"].playDummy();
-                });
-            }
+            let unlockMedia = () => {
+                let audiolib = this._game.libraries["audio"];
+                if (audiolib && audiolib.isPlayingDummy == false) audiolib.playDummy();
+                let movielib = this._game.libraries["movie"];
+                if (movielib && movielib.unlock) movielib.unlock();
+            };
+            window.addEventListener("touchend", unlockMedia);
+            window.addEventListener("mousedown", unlockMedia);
+            window.addEventListener("keydown", unlockMedia);
         }
 
         return true;
