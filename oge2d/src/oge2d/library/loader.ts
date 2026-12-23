@@ -4,8 +4,22 @@ export class Loader {
     private static _cache: Map<string, Block> = new Map<string, Block>();
     private static _loadingPacks: Map<string, Array<zip.Entry>> = new  Map<string, Array<zip.Entry>>();
 
+    // Cache key of a relative path: resolves "." and ".." the way the browser does, so that
+    // e.g. "video/movies/../../movie/a.mp4" finds the "movie/a.mp4" loaded from a pack.
+    static normalizePath(url: string): string {
+        if (!url || /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) return url; // http:, data:, blob: ...
+        let path = url.replace(/\\/g, "/");
+        let parts: Array<string> = [];
+        for (let part of path.split("/")) {
+            if (part === "." || part === "") continue;
+            if (part === ".." && parts.length > 0 && parts[parts.length - 1] !== "..") parts.pop();
+            else parts.push(part);
+        }
+        return (path.charAt(0) === "/" ? "/" : "") + parts.join("/");
+    }
+
     static loadText(url: string, callback: (text: string)=>void) {
-        let block = Loader._cache.get(url);
+        let block = Loader._cache.get(Loader.normalizePath(url));
         if (block && block.text) {
             //console.log("load from cache: " + url);
             callback(block.text);
@@ -34,7 +48,7 @@ export class Loader {
         xhr.send();
     }
     static loadBuffer(url: string, callback: (buffer: ArrayBuffer)=>void) {
-        let block = Loader._cache.get(url);
+        let block = Loader._cache.get(Loader.normalizePath(url));
         if (block && block.buffer) {
             //console.log("load from cache: " + url);
             callback(block.buffer);
@@ -60,7 +74,7 @@ export class Loader {
         xhr.send();
     }
     static loadBytes(url: string, callback: (bytes: Uint8Array)=>void) {
-        let block = Loader._cache.get(url);
+        let block = Loader._cache.get(Loader.normalizePath(url));
         if (block && block.u8array) {
             //console.log("load from cache: " + url);
             callback(block.u8array);
@@ -97,7 +111,7 @@ export class Loader {
 
                 let block = new Block();
                 block.blob = data;
-                Loader._cache.set(entry.filename, block);
+                Loader._cache.set(Loader.normalizePath(entry.filename), block);
                 cache.set(entry.filename, block);
 
                 let ext = "";
