@@ -5,6 +5,11 @@ import { Updater } from "./updater";
 
 export class Scene {
 
+    // how many sprites (or clones) are loaded before the loader yields
+    static loadBatchSize: number = 20;
+    // shared by all scenes, because scenes are loaded one after another on the same call stack
+    private static _loadedInBatch: number = 0;
+
     game: Game = null;
     name: string = "";
 
@@ -198,16 +203,30 @@ export class Scene {
         }
     }
 
+    // The loaders call each other recursively, and cached resources answer synchronously,
+    // so the call stack has to be released every so often or it overflows.
+    private nextLoad(step: ()=>void) {
+        if (++Scene._loadedInBatch < Scene.loadBatchSize) {
+            step();
+            return;
+        }
+        Scene._loadedInBatch = 0;
+        // not setTimeout, which is throttled in background tabs
+        let channel = new MessageChannel();
+        channel.port1.onmessage = () => step();
+        channel.port2.postMessage(null);
+    }
+
     private loadSprites(callback: ()=>void, progress?: (current: number, total: number)=>void) {
         if (this._loadingSprites.length > 0) {
             let spriteName = this._loadingSprites.shift();
             if (this.sprites[spriteName]) {
                 if (progress) progress(this._spritesToLoad - this._loadingSprites.length, this._spritesToLoad);
-                this.loadSprites(callback, progress);
+                this.nextLoad(() => this.loadSprites(callback, progress));
             } else {
                 this.loadSprite(spriteName, (sprite) => {
                     if (progress) progress(this._spritesToLoad - this._loadingSprites.length, this._spritesToLoad);
-                    this.loadSprites(callback, progress);
+                    this.nextLoad(() => this.loadSprites(callback, progress));
                 });
             }
         } else callback();
@@ -255,10 +274,10 @@ export class Scene {
             let clone = this._pendingSpriteClones.shift();
             if (clone) {
                 this.addNewSprite(clone, isActive, (newClone) => {
-                    this.addNewSpriteClones(newSprite, isActive, callback);
+                    this.nextLoad(() => this.addNewSpriteClones(newSprite, isActive, callback));
                 });
             } else {
-                this.addNewSpriteClones(newSprite, isActive, callback);
+                this.nextLoad(() => this.addNewSpriteClones(newSprite, isActive, callback));
             }
         } else callback();
     }
