@@ -27,6 +27,8 @@ export class Game {
 
     basics: Array<string> = []; // the names of the basic systems
 
+    packs: Array<string> = []; // the names of the preloaded packs
+
     private _lastScene: Scene = null;
     private _nextScene: Scene = null;
     private _currentScene: Scene = null;
@@ -98,6 +100,9 @@ export class Game {
         if (config.basics) this.basics.push(...config.basics);
 
         this.preloadPacks(config.packs, () => {
+
+            this.packs = [];
+            if (config.packs && config.packs.length > 0) this.packs.push(...config.packs);
 
             let scriptlib = this.libraries["script"];
             if (scriptlib && config.script === true) {

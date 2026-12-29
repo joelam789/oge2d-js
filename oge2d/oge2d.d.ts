@@ -135,6 +135,7 @@ declare module OGE2D {
 	    };
 	    components: any;
 		basics: Array<string>;
+		packs: Array<string>;
 		private _lastScene;
 		private _nextScene;
 	    private _currentScene;
