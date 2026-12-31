@@ -85,6 +85,12 @@ export class Game {
     }
 
     init(config: any, systems: Map<string, any>, libraries: Map<string, any>, callback: (game: Game)=>void) {
+        // The constructor name is the settings file name, used to load games/<name>.js.
+        // A name in the json becomes game.name, but the script file keeps the original name.
+        let scriptName = this.name;
+        if (config && typeof config.name === "string" && config.name.length > 0) {
+            this.name = config.name;
+        }
         if (config.components) this.components = config.components;
         if (config.title) this.title = config.title;
         if (!this.title) this.title = this.name; 
@@ -106,7 +112,7 @@ export class Game {
 
             let scriptlib = this.libraries["script"];
             if (scriptlib && config.script === true) {
-                scriptlib.loadGameScript(this.libraries["systemjs"], this.name, (loadedScript) => {
+                scriptlib.loadGameScript(this.libraries["systemjs"], scriptName, (loadedScript) => {
                     this.script = loadedScript;
                     this.script.owner = this;
                     this.code = scriptlib.proxy(this.script);
